@@ -32,6 +32,35 @@
 
 static resourceOwner_t timerOwners[MAX_TIMER_PINMAP_COUNT];
 
+#if ENABLE_MAX7456_RASTER
+// A peripheral using only update events has no channel pin to allocate.
+static int8_t reservedTimer;
+static resourceOwner_e timebaseOwner;
+
+bool timerReserveTimebase(int8_t number, resourceOwner_e owner)
+{
+    if (number <= 0 || reservedTimer || owner == OWNER_FREE) {
+        return false;
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        if (timerGetAllocatedByNumberAndChannel(number, CC_CHANNEL_FROM_INDEX(i))) {
+            return false;
+        }
+    }
+    reservedTimer = number;
+    timebaseOwner = owner;
+    return true;
+}
+
+void timerReleaseTimebase(int8_t number, resourceOwner_e owner)
+{
+    if (reservedTimer == number && timebaseOwner == owner) {
+        reservedTimer = 0;
+        timebaseOwner = OWNER_FREE;
+    }
+}
+#endif
+
 timerIOConfig_t *timerIoConfigByTag(ioTag_t ioTag)
 {
     for (unsigned i = 0; i < MAX_TIMER_PINMAP_COUNT; i++) {
@@ -119,6 +148,11 @@ const timerHardware_t *timerAllocate(ioTag_t ioTag, resourceOwner_e owner, uint8
         if (timerIOConfig(i)->ioTag == ioTag) {
             const timerHardware_t *timer = timerGetByTagAndIndex(ioTag, timerIOConfig(i)->index);
 
+#if ENABLE_MAX7456_RASTER
+            if (!timer || (reservedTimer && timerGetTIMNumber(timer) == reservedTimer)) {
+                return NULL;
+            }
+#endif
             if (timerGetOwner(timer)->owner) {
                 return NULL;
             }

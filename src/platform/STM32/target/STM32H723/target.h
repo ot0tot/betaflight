@@ -101,3 +101,5 @@
 #if !defined(ENABLE_RX_SPI)
 #define ENABLE_RX_SPI 1
 #endif
+
+#define HAS_MAX7456_RASTER_ROUTE

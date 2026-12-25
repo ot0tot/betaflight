@@ -94,3 +94,5 @@
 #define USE_ESCSERIAL
 
 #define FLASH_PAGE_SIZE ((uint32_t)0x1000) // 4K sectors
+
+#define HAS_MAX7456_RASTER_ROUTE

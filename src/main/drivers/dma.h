@@ -65,6 +65,9 @@ typedef struct dmaChannelDescriptor_s {
 
 void dmaMuxEnable(dmaIdentifier_e identifier, uint32_t dmaMuxId);
 
+#if ENABLE_MAX7456_RASTER
+void dmaRelease(dmaIdentifier_e identifier, resourceOwner_e owner, uint8_t resourceIndex);
+#endif
 bool dmaAllocate(dmaIdentifier_e identifier, resourceOwner_e owner, uint8_t resourceIndex);
 void dmaEnable(dmaIdentifier_e identifier);
 void dmaSetHandler(dmaIdentifier_e identifier, dmaCallbackHandlerFuncPtr callback, uint32_t priority, uint32_t userParam);

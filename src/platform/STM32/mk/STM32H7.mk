@@ -320,6 +320,7 @@ MCU_COMMON_SRC = \
             STM32/debug.c \
             STM32/dma_reqmap_mcu.c \
             STM32/dma_stm32h7xx.c \
+            common/stm32/max7456_raster.c \
             STM32/dshot_bitbang_ll.c \
             STM32/dshot_bitbang.c \
             STM32/exti.c \
@@ -359,6 +360,7 @@ SPEED_OPTIMISED_SRC += \
             STM32/exti.c
 
 SIZE_OPTIMISED_SRC += \
+            common/stm32/max7456_raster.c \
             drivers/bus_i2c_timing.c \
             STM32/bus_i2c_ll_init.c \
             STM32/serial_usb_vcp.c \

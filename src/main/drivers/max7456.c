@@ -36,6 +36,13 @@
 #include "drivers/io.h"
 #include "drivers/light_led.h"
 #include "drivers/max7456.h"
+#include "drivers/max7456_raster.h"
+#if ENABLE_MAX7456_RASTER
+#include "config/feature.h"
+#include "fc/init.h"
+#include "osd/osd.h"
+#include "pg/osd_graphics.h"
+#endif
 #include "drivers/nvic.h"
 #include "drivers/osd.h"
 #include "drivers/osd_symbols.h"
@@ -244,6 +251,82 @@ static uint8_t *getActiveLayerBuffer(void)
     return getLayerBuffer(activeLayer);
 }
 
+#if ENABLE_MAX7456_RASTER
+static bool restartRepaint;
+static bool forceRepaint;
+static bool max7456RasterFontDetected;
+
+static bool max7456ProbeRasterFontSignature(void)
+{
+    static const uint8_t offsets[6] = { 0u, 1u, 2u, 51u, 52u, 53u };
+    static const uint8_t expected[6] = { 0x00u, 0x05u, 0x6Au, 0x00u, 0x05u, 0x6Au };
+
+    // Read-only NVM-to-shadow check for slot 0xA5 (pattern 5 from rasterGenerate3cGlyph).
+    spiWriteReg(dev, MAX7456ADD_CMAH, 0xA5u);
+    spiWriteReg(dev, MAX7456ADD_CMM, 0x50u); // READ_NVR: NVM -> shadow RAM only
+    const timeMs_t startMs = millis();
+    while ((spiReadRegMsk(dev, MAX7456ADD_STAT) & STAT_NVR_BUSY) != 0x00u) {
+        if ((timeMs_t)(millis() - startMs) > 5u) {
+            return false;
+        }
+    }
+    for (unsigned i = 0; i < sizeof(offsets); i++) {
+        spiWriteReg(dev, MAX7456ADD_CMAL, offsets[i]);
+        if (spiReadRegMsk(dev, 0xC0u) != expected[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool max7456RasterFontPresent(void)
+{
+    return max7456RasterFontDetected;
+}
+
+bool max7456ReadyForRaster(void)
+{
+    return max7456DeviceDetected && !fontIsLoading && !max7456ActiveDma;
+}
+
+void max7456RepaintAfterRaster(void)
+{
+    restartRepaint = true;
+    forceRepaint = true;
+    previousBlackWhiteRegister = INVALID_PREVIOUS_REGISTER_STATE;
+    previousInvertRegister = INVALID_PREVIOUS_REGISTER_STATE;
+}
+
+const uint8_t *max7456GetForegroundBuffer(void)
+{
+    return displayLayers[DISPLAYPORT_LAYER_FOREGROUND].buffer;
+}
+
+bool max7456RasterClaimsSpiBus(uint8_t spiDevice, bool forStorage)
+{
+    if (!(systemState & SYSTEM_STATE_CONFIG_LOADED)) {
+        return false;
+    }
+    if (forStorage && !(systemState & SYSTEM_STATE_SENSORS_READY)) {
+        return false;
+    }
+    if (!osdGraphicsConfig()->enabled || !featureIsEnabled(FEATURE_OSD)) {
+        return false;
+    }
+    if (vcdProfile()->video_system == VIDEO_SYSTEM_HD) {
+        return false;
+    }
+    const osdDisplayPortDevice_e dev = osdConfig()->displayPortDevice;
+    if (dev != OSD_DISPLAYPORT_DEVICE_AUTO && dev != OSD_DISPLAYPORT_DEVICE_MAX7456) {
+        return false;
+    }
+    if (max7456Config()->csTag == IO_TAG_NONE || SPI_CFG_TO_DEV(max7456Config()->spiDevice) == SPIINVALID) {
+        return false;
+    }
+    return spiDevice != 0 && spiDevice == max7456Config()->spiDevice;
+}
+#endif
+
 static void max7456SetRegisterVM1(void)
 {
     uint8_t backgroundGray = BACKGROUND_BRIGHTNESS_28; // this is the device default background gray level
@@ -380,6 +463,13 @@ max7456InitStatus_e max7456Init(const max7456Config_t *max7456Config, const vcdP
 
     uint8_t osdm = spiReadRegMsk(dev, MAX7456ADD_OSDM);
 
+#if ENABLE_MAX7456_RASTER
+    if (osdm != 0x1B) {
+        spiWriteReg(dev, MAX7456ADD_VM0, MAX7456_RESET);
+        delay(2);
+        osdm = spiReadRegMsk(dev, MAX7456ADD_OSDM);
+    }
+#endif
     if (osdm != 0x1B) {
         IOConfigGPIO(dev->busType_u.spi.csnPin, IOCFG_IPU);
         return MAX7456_INIT_NOT_FOUND;
@@ -439,6 +529,10 @@ max7456InitStatus_e max7456Init(const max7456Config_t *max7456Config, const vcdP
     // Wait for reset to complete
     while ((spiReadRegMsk(dev, MAX7456ADD_VM0) & MAX7456_RESET) != 0x00);
 
+#if ENABLE_MAX7456_RASTER
+    max7456RasterFontDetected = max7456ProbeRasterFontSignature();
+#endif
+
     // Setup values to write to registers
     videoSignalCfg = pVcdProfile->video_system;
     hosRegValue = 32 - pVcdProfile->h_offset;
@@ -453,6 +547,11 @@ max7456InitStatus_e max7456Init(const max7456Config_t *max7456Config, const vcdP
  */
 void max7456Invert(bool invert)
 {
+#if ENABLE_MAX7456_RASTER
+    if (max7456RasterIsActive()) {
+        return;
+    }
+#endif
     if (invert) {
         displayMemoryModeReg |= INVERT_PIXEL_COLOR;
     } else {
@@ -476,6 +575,11 @@ void max7456Invert(bool invert)
  */
 void max7456Brightness(uint8_t black, uint8_t white)
 {
+#if ENABLE_MAX7456_RASTER
+    if (max7456RasterIsActive()) {
+        return;
+    }
+#endif
     const uint8_t reg = (black << 2) | (3 - white);
 
     if (reg != previousBlackWhiteRegister) {
@@ -549,6 +653,11 @@ bool max7456DmaInProgress(void)
 
 bool max7456BuffersSynced(void)
 {
+#if ENABLE_MAX7456_RASTER
+    if (forceRepaint) {
+        return false;
+    }
+#endif
     for (int i = 0; i < maxScreenSize; i++) {
         if (displayLayers[DISPLAYPORT_LAYER_FOREGROUND].buffer[i] != shadowBuffer[i]) {
             return false;
@@ -559,6 +668,11 @@ bool max7456BuffersSynced(void)
 
 bool max7456ReInitIfRequired(bool forceStallCheck)
 {
+#if ENABLE_MAX7456_RASTER
+    if (max7456RasterIsActive()) {
+        return false;
+    }
+#endif
     static timeMs_t lastSigCheckMs = 0;
     static timeMs_t videoDetectTimeMs = 0;
     static uint16_t reInitCount = 0;
@@ -628,7 +742,18 @@ static busStatus_e max7456_callbackReady(uintptr_t arg)
 // Return true if screen still being transferred
 bool max7456DrawScreen(void)
 {
+#if ENABLE_MAX7456_RASTER
+    if (max7456RasterIsActive()) {
+        return false;
+    }
+#endif
     static uint16_t pos = 0;
+#if ENABLE_MAX7456_RASTER
+    if (restartRepaint) {
+        pos = 0;
+        restartRepaint = false;
+    }
+#endif
     // This routine doesn't block so need to use static data
     static busSegment_t segments[] = {
             {.u.link = {NULL, NULL}, 0, true, max7456_callbackReady},
@@ -665,13 +790,21 @@ bool max7456DrawScreen(void)
 
         // Initialise the transfer buffer
         while ((spiBufIndex < maxSpiBufStartIndex) && (pos < posLimit) && (cmpTimeUs(micros(), startTime) < maxEncodeTime)) {
+#if ENABLE_MAX7456_RASTER
+            if (forceRepaint || buffer[pos] != shadowBuffer[pos]) {
+#else
             if (buffer[pos] != shadowBuffer[pos]) {
+#endif
                 if (buffer[pos] == 0xff) {
                     buffer[pos] = ' ';
                 }
 
                 if (setAddress || !autoInc) {
+#if ENABLE_MAX7456_RASTER
+                    if (pos + 1 < maxScreenSize && (forceRepaint || buffer[pos + 1] != shadowBuffer[pos + 1])) {
+#else
                     if (buffer[pos + 1] != shadowBuffer[pos + 1]) {
+#endif
                         // It's worth auto incrementing
                         spiBuf[spiBufIndex++] = MAX7456ADD_DMM;
                         spiBuf[spiBufIndex++] = displayMemoryModeReg | DMM_AUTO_INC;
@@ -706,6 +839,9 @@ bool max7456DrawScreen(void)
             }
 
             if (++pos >= maxScreenSize) {
+#if ENABLE_MAX7456_RASTER
+                forceRepaint = false;
+#endif
                 pos = 0;
                 break;
             }
@@ -749,6 +885,12 @@ bool max7456WriteNvm(uint8_t char_address, const uint8_t *font_data)
         return false;
     }
 
+#if ENABLE_MAX7456_RASTER
+    if (!max7456RasterStopSync()) {
+        return false;
+    }
+#endif
+
     // Block pending completion of any prior SPI access
     spiWait(dev);
 
@@ -775,6 +917,13 @@ bool max7456WriteNvm(uint8_t char_address, const uint8_t *font_data)
     // Wait until bit 5 in the status register returns to 0 (12ms)
 
     while ((spiReadRegMsk(dev, MAX7456ADD_STAT) & STAT_NVR_BUSY) != 0x00);
+
+#if ENABLE_MAX7456_RASTER
+    if (char_address == 0xA5u) {
+        max7456RasterFontDetected = (font_data[0] == 0x00u && font_data[1] == 0x05u && font_data[2] == 0x6Au
+            && font_data[51] == 0x00u && font_data[52] == 0x05u && font_data[53] == 0x6Au);
+    }
+#endif
 
     return true;
 }

@@ -78,6 +78,8 @@ spiResource_t *spiInstanceByDevice(spiDevice_e device);
 
 // Mark a device's associated bus as being SPI
 bool spiSetBusInstance(extDevice_t *dev, uint32_t device);
+// Release a device's reference to its associated SPI bus (e.g. after a failed probe)
+void spiReleaseBusInstance(extDevice_t *dev);
 // Determine the divisor to use for a given bus frequency
 uint16_t spiCalculateDivider(uint32_t freq);
 // Return the SPI clock based on the given divisor

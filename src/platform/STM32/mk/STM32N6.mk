@@ -194,7 +194,8 @@ MCU_COMMON_SRC = \
             STM32/camera_control_stm32.c \
             drivers/adc.c \
             drivers/serial_escserial.c \
-            STM32/startup/system_stm32n6xx_s.c
+            STM32/startup/system_stm32n6xx_s.c \
+            common/stm32/max7456_raster.c
 
 MSC_SRC = \
 

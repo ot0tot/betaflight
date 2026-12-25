@@ -170,6 +170,10 @@ uint8_t timerInputInterrupt(const timerHardware_t *timHw);
 struct timerIOConfig_s;
 
 struct timerIOConfig_s *timerIoConfigByTag(ioTag_t ioTag);
+#if ENABLE_MAX7456_RASTER
+bool timerReserveTimebase(int8_t number, resourceOwner_e owner);
+void timerReleaseTimebase(int8_t number, resourceOwner_e owner);
+#endif
 const timerHardware_t *timerGetAllocatedByNumberAndChannel(int8_t timerNumber, uint16_t timerChannel);
 const resourceOwner_t *timerGetOwner(const timerHardware_t *timer);
 #endif

@@ -83,6 +83,11 @@
 #include "io/serial.h"
 
 #include "osd/osd.h"
+#if ENABLE_MAX7456_RASTER
+#include "drivers/max7456_raster.h"
+#include "osd/osd_graphics.h"
+#include "pg/osd_graphics.h"
+#endif
 #include "osd/osd_elements.h"
 #include "osd/osd_warnings.h"
 
@@ -531,8 +536,14 @@ static void osdCompleteInitialization(void)
     displayBeginTransaction(osdDisplayPort, DISPLAY_TRANSACTION_OPT_RESET_DRAWING);
     displayClearScreen(osdDisplayPort, DISPLAY_CLEAR_WAIT);
 
-    // Display betaflight logo
+    // Display betaflight logo unless AT7456E 0xA0-0xE0 slots hold raster glyphs
+#if ENABLE_MAX7456_RASTER
+    if (!max7456RasterFontPresent()) {
+        osdDrawLogo(midCol - (OSD_LOGO_COLS) / 2, midRow - 5, DISPLAYPORT_SEVERITY_NORMAL);
+    }
+#else
     osdDrawLogo(midCol - (OSD_LOGO_COLS) / 2, midRow - 5, DISPLAYPORT_SEVERITY_NORMAL);
+#endif
 
     // sizeof includes the terminating NULL so add space for the V
     char version_str_buf[sizeof(FC_VERSION_STRING) + 1];
@@ -1241,7 +1252,13 @@ static timeDelta_t osdShowArmed(void)
     if ((osdConfig()->logo_on_arming == OSD_LOGO_ARMING_ON) || ((osdConfig()->logo_on_arming == OSD_LOGO_ARMING_FIRST) && !ARMING_FLAG(WAS_EVER_ARMED))) {
         uint8_t midRow = osdDisplayPort->rows / 2;
         uint8_t midCol = osdDisplayPort->cols / 2;
+#if ENABLE_MAX7456_RASTER
+        if (!max7456RasterFontPresent()) {
+            osdDrawLogo(midCol - (OSD_LOGO_COLS) / 2, midRow - 5, osdConfig()->arming_logo);
+        }
+#else
         osdDrawLogo(midCol - (OSD_LOGO_COLS) / 2, midRow - 5, osdConfig()->arming_logo);
+#endif
         ret = osdConfig()->logo_on_arming_duration * 100 * 1000; // convert to microseconds
     } else {
         ret = (REFRESH_1S / 2);
@@ -1339,6 +1356,12 @@ static void osdProcessStats2(timeUs_t currentTimeUs)
 {
     displayBeginTransaction(osdDisplayPort, DISPLAY_TRANSACTION_OPT_RESET_DRAWING);
 
+#ifdef USE_ESC_SENSOR
+    if (featureIsEnabled(FEATURE_ESC_SENSOR)) {
+        osdEscDataCombined = getEscSensorData(ESC_SENSOR_COMBINED);
+    }
+#endif
+
     if (resumeRefreshAt) {
         if (cmp32(currentTimeUs, resumeRefreshAt) < 0) {
             // in timeout period, check sticks for activity or CRASHFLIP switch to resume display.
@@ -1356,11 +1379,6 @@ static void osdProcessStats2(timeUs_t currentTimeUs)
 
         schedulerIgnoreTaskExecTime();
     }
-#ifdef USE_ESC_SENSOR
-    if (featureIsEnabled(FEATURE_ESC_SENSOR)) {
-        osdEscDataCombined = getEscSensorData(ESC_SENSOR_COMBINED);
-    }
-#endif
 }
 
 static void osdProcessStats3(void)
@@ -1399,9 +1417,29 @@ osdState_e osdState = OSD_STATE_INIT;
 
 #define OSD_UPDATE_INTERVAL_US (1000000 / osdConfig()->framerate_hz)
 
+#if ENABLE_MAX7456_RASTER
+static bool osdRasterBootSplash = false;
+
+static void osdPublishRasterFrame(void)
+{
+    if (!resumeRefreshAt || ARMING_FLAG(ARMED) || displayIsGrabbed(osdDisplayPort)) {
+        osdRasterBootSplash = false;
+    }
+    const bool bootSplash = osdRasterBootSplash && (resumeRefreshAt != 0) && !displayIsGrabbed(osdDisplayPort);
+    const bool suppressWidgets = displayIsGrabbed(osdDisplayPort) || IS_RC_MODE_ACTIVE(BOXOSD) || osdStatsEnabled || (resumeRefreshAt != 0 && !bootSplash);
+    max7456RasterPublishTextFrame(suppressWidgets, bootSplash);
+}
+#endif
+
 // Called periodically by the scheduler
 bool osdUpdateCheck(timeUs_t currentTimeUs, timeDelta_t currentDeltaTimeUs)
 {
+#if ENABLE_MAX7456_RASTER
+    max7456RasterPollBootSplash();
+    if (max7456RasterIsActive() && !max7456RasterIsRunning()) {
+        return max7456RasterNeedsTick();
+    }
+#endif
     UNUSED(currentDeltaTimeUs);
     static timeUs_t osdUpdateDueUs = 0;
 
@@ -1419,6 +1457,10 @@ bool osdUpdateCheck(timeUs_t currentTimeUs, timeDelta_t currentDeltaTimeUs)
             } else {
                 osdUpdateDueUs = currentTimeUs + OSD_UPDATE_INTERVAL_US;
             }
+#if ENABLE_MAX7456_RASTER
+        } else if (max7456RasterIsRunning()) {
+            return max7456RasterNeedsTick();
+#endif
         }
     }
 
@@ -1434,6 +1476,13 @@ bool osdUpdateCheck(timeUs_t currentTimeUs, timeDelta_t currentDeltaTimeUs)
 // Called when there is OSD update work to be done
 void osdUpdate(timeUs_t currentTimeUs)
 {
+#if ENABLE_MAX7456_RASTER
+    if (max7456RasterIsActive() && (!max7456RasterIsRunning() || osdState == OSD_STATE_IDLE)) {
+        max7456RasterMainTick();
+        return;
+    }
+    const bool rasterRunning = max7456RasterIsRunning();
+#endif
     static uint16_t osdStateDurationFractionUs[OSD_STATE_COUNT] = { 0 };
     static uint32_t osdElementDurationFractionUs[OSD_ITEM_COUNT] = { 0 };
     static bool moreElementsToDraw;
@@ -1441,9 +1490,15 @@ void osdUpdate(timeUs_t currentTimeUs)
     timeUs_t executeTimeUs;
     osdState_e osdCurrentState = osdState;
 
+#if ENABLE_MAX7456_RASTER
+    if (rasterRunning || osdState != OSD_STATE_UPDATE_CANVAS) {
+        schedulerIgnoreTaskExecRate();
+    }
+#else
     if (osdState != OSD_STATE_UPDATE_CANVAS) {
         schedulerIgnoreTaskExecRate();
     }
+#endif
 
     switch (osdState) {
     case OSD_STATE_INIT:
@@ -1459,6 +1514,12 @@ void osdUpdate(timeUs_t currentTimeUs)
 
         osdCompleteInitialization();
         displayRedraw(osdDisplayPort);
+#if ENABLE_MAX7456_RASTER
+        if (osdGraphicsConfig()->enabled) {
+            osdRasterBootSplash = true;
+            max7456RasterStartBootSplash(4 * REFRESH_1S);
+        }
+#endif
         osdState = OSD_STATE_COMMIT;
 
         break;
@@ -1528,6 +1589,9 @@ void osdUpdate(timeUs_t currentTimeUs)
 
     case OSD_STATE_UPDATE_CANVAS:
         if (resumeRefreshAt) {
+#if ENABLE_MAX7456_RASTER
+            max7456RasterPollBootSplash();
+#endif
             osdState = OSD_STATE_TRANSFER;
             break;
         }
@@ -1572,7 +1636,17 @@ void osdUpdate(timeUs_t currentTimeUs)
 
             timeUs_t startElementTime = micros();
 
+#if ENABLE_MAX7456_RASTER
+            if (rasterRunning) {
+                osdGraphicsSetDeferredRender(true);
+            }
             moreElementsToDraw = osdDrawNextActiveElement(osdDisplayPort);
+            if (rasterRunning) {
+                osdGraphicsSetDeferredRender(false);
+            }
+#else
+            moreElementsToDraw = osdDrawNextActiveElement(osdDisplayPort);
+#endif
 
             executeTimeUs = micros() - startElementTime;
 
@@ -1643,6 +1717,11 @@ void osdUpdate(timeUs_t currentTimeUs)
         displayCommitTransaction(osdDisplayPort);
 
         if (resumeRefreshAt) {
+#if ENABLE_MAX7456_RASTER
+            if (rasterRunning) {
+                osdPublishRasterFrame();
+            }
+#endif
             osdState = OSD_STATE_IDLE;
         } else {
             osdState = OSD_STATE_TRANSFER;
@@ -1660,6 +1739,11 @@ void osdUpdate(timeUs_t currentTimeUs)
             break;
         }
 
+#if ENABLE_MAX7456_RASTER
+        if (rasterRunning) {
+            osdPublishRasterFrame();
+        }
+#endif
         osdState = OSD_STATE_IDLE;
 
         break;

@@ -28,7 +28,9 @@
 #include "common/utils.h"
 
 #include "drivers/display.h"
+#include "drivers/display_canvas.h"
 #include "drivers/max7456.h"
+#include "drivers/max7456_raster.h"
 #include "drivers/osd.h"
 
 #include "config/config.h"
@@ -191,6 +193,14 @@ static void setBackgroundType(displayPort_t *displayPort, displayPortBackground_
     max7456SetBackgroundType(backgroundType);
 }
 
+#if ENABLE_MAX7456_RASTER
+static bool getCanvas(displayCanvas_t *canvas, const displayPort_t *displayPort)
+{
+    UNUSED(displayPort);
+    return max7456RasterGetCanvas(canvas);
+}
+#endif
+
 static const displayPortVTable_t max7456VTable = {
     .grab = grab,
     .release = release,
@@ -209,6 +219,9 @@ static const displayPortVTable_t max7456VTable = {
     .layerCopy = layerCopy,
     .writeFontCharacter = writeFontCharacter,
     .checkReady = checkReady,
+#if ENABLE_MAX7456_RASTER
+    .getCanvas = getCanvas,
+#endif
     .setBackgroundType = setBackgroundType,
 };
 

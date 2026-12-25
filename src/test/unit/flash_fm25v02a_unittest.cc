@@ -58,6 +58,8 @@ std::vector<std::vector<uint8_t>> transactions;
 std::vector<uint8_t> readIdResponse;
 size_t readIdLength;
 int readIdCalls;
+int spiReleaseBusInstanceCalls;
+extDevice_t *lastReleasedDev;
 bool m25p16IdentifyResult;
 uint32_t lastM25p16JedecId;
 busSegment_t *pendingSegments;
@@ -81,6 +83,8 @@ void resetMock()
     readIdResponse.clear();
     readIdLength = 0;
     readIdCalls = 0;
+    spiReleaseBusInstanceCalls = 0;
+    lastReleasedDev = nullptr;
     m25p16IdentifyResult = false;
     lastM25p16JedecId = 0;
     pendingSegments = nullptr;
@@ -237,6 +241,13 @@ bool spiSetBusInstance(extDevice_t *target, uint32_t)
     return true;
 }
 
+void spiReleaseBusInstance(extDevice_t *target)
+{
+    spiReleaseBusInstanceCalls++;
+    lastReleasedDev = target;
+    target->bus = nullptr;
+}
+
 void delay(uint32_t) {}
 uint32_t microsISR(void) { return 0; }
 void failureMode(failureMode_e) {}
@@ -316,6 +327,20 @@ TEST_F(Fm25v02aTest, FlashInitUsesFourByteProbeThenFullFramId)
     EXPECT_EQ(FM25V02A_DEVICE_ID_LENGTH, readIdLength);
     EXPECT_EQ(FLASH_TYPE_FRAM, flashGetGeometry()->flashType);
     EXPECT_EQ(FM25V02A_JEDEC_ID_EXTENDED_TEMP, flashGetGeometry()->jedecId);
+    EXPECT_EQ(0, spiReleaseBusInstanceCalls);
+    EXPECT_EQ(nullptr, lastReleasedDev);
+}
+
+TEST_F(Fm25v02aTest, FailedSpiProbeReleasesBusReferenceExactlyOnce)
+{
+    readIdResponse = { 0xFF, 0xFF, 0xFF, 0xFF };
+    m25p16IdentifyResult = false;
+    const flashConfig_t config = spiFlashConfig();
+
+    EXPECT_FALSE(flashInit(&config));
+    EXPECT_EQ(1, spiReleaseBusInstanceCalls);
+    ASSERT_NE(nullptr, lastReleasedDev);
+    EXPECT_EQ(nullptr, lastReleasedDev->bus);
 }
 
 TEST_F(Fm25v02aTest, FlashInitKeepsFourByteProbeAndFallsBackToNor)

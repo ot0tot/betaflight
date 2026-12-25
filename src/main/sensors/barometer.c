@@ -50,6 +50,9 @@
 #include "drivers/bus_i2c_busdev.h"
 #include "drivers/bus_spi.h"
 #include "drivers/io.h"
+#if ENABLE_MAX7456_RASTER
+#include "drivers/max7456_raster.h"
+#endif
 #include "drivers/time.h"
 
 #include "fc/runtime_config.h"
@@ -214,6 +217,11 @@ static bool baroDetect(baroDev_t *baroDev, baroSensor_e baroHardwareToUse)
 #ifdef USE_SPI
     case BUS_TYPE_SPI:
         {
+#if ENABLE_MAX7456_RASTER
+            if (max7456RasterClaimsSpiBus(barometerConfig()->baro_spi_device, false)) {
+                return false;
+            }
+#endif
             if (!spiSetBusInstance(dev, barometerConfig()->baro_spi_device)) {
                 return false;
             }
@@ -374,6 +382,11 @@ static bool baroDetect(baroDev_t *baroDev, baroSensor_e baroHardwareToUse)
     }
 
     if (baroHardware == BARO_NONE) {
+#ifdef USE_SPI
+        if (baroDev->dev.bus && baroDev->dev.bus->busType == BUS_TYPE_SPI) {
+            spiReleaseBusInstance(&baroDev->dev);
+        }
+#endif
         return false;
     }
 

@@ -29,6 +29,9 @@
 #include "drivers/dma.h"
 #include "drivers/dma_reqmap.h"
 #include "drivers/io.h"
+#if ENABLE_MAX7456_RASTER
+#include "drivers/max7456_raster.h"
+#endif
 #include "drivers/nvic.h"
 #include "drivers/time.h"
 
@@ -553,6 +556,14 @@ static void sdcardSpi_init(const sdcardConfig_t *config, const spiPinConfig_t *s
         sdcard.state = SDCARD_STATE_NOT_PRESENT;
         return;
     }
+
+#if ENABLE_MAX7456_RASTER
+    if (max7456RasterClaimsSpiBus(config->device, true)) {
+        sdcard.enabled = false;
+        sdcard.state = SDCARD_STATE_NOT_PRESENT;
+        return;
+    }
+#endif
 
     if (!spiSetBusInstance(&sdcard.dev, config->device)) {
         // SPI bus not available (e.g. its pins are not valid for this MCU), so the card cannot be used

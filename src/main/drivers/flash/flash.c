@@ -43,6 +43,9 @@
 #include "drivers/bus_quadspi.h"
 #include "drivers/bus_octospi.h"
 #include "drivers/io.h"
+#if ENABLE_MAX7456_RASTER
+#include "drivers/max7456_raster.h"
+#endif
 #include "drivers/time.h"
 #include "drivers/system.h"
 
@@ -329,6 +332,11 @@ static bool flashQuadSpiInit(const flashConfig_t *flashConfig)
 #ifdef USE_FLASH_SPI
 static bool flashSpiInit(const flashConfig_t *flashConfig)
 {
+#if ENABLE_MAX7456_RASTER
+    if (max7456RasterClaimsSpiBus(flashConfig->spiDevice, true)) {
+        return false;
+    }
+#endif
     bool detected = false;
     // Read chip identification and send it to device detect
     dev = &devInstance;
@@ -432,6 +440,8 @@ static bool flashSpiInit(const flashConfig_t *flashConfig)
     }
 
     ioPreinitByTag(flashConfig->csTag, IOCFG_IPU, PREINIT_PIN_STATE_HIGH);
+    spiReleaseBusInstance(dev);
+    flashDevice.io.handle.dev = NULL;
     return false;
 }
 #endif // USE_FLASH_SPI

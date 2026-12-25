@@ -50,6 +50,34 @@ typedef enum {
     DISPLAY_CANVAS_OUTLINE_TYPE_LEFT = 1 << 3,
 } displayCanvasOutlineType_e;
 
+typedef enum {
+    DISPLAY_CANVAS_CAP_PIXELS = 1 << 0,
+    DISPLAY_CANVAS_CAP_GRAY = 1 << 1,
+    DISPLAY_CANVAS_CAP_ALPHA = 1 << 2,
+    DISPLAY_CANVAS_CAP_COLOR = 1 << 3,
+    DISPLAY_CANVAS_CAP_TEXT_HYBRID = 1 << 4,
+    DISPLAY_CANVAS_CAP_SUBPIXEL_X = 1 << 5,
+    DISPLAY_CANVAS_CAP_PRIORITY_SCHED = 1 << 6,
+} displayCanvasCapabilityFlags_e;
+
+typedef struct displayCanvasCapabilities_s {
+    uint16_t width;
+    uint16_t height;
+    uint16_t subpixelWidth;
+    uint8_t grayLevels;
+    uint8_t alphaLevels;
+    uint8_t colorCount;
+    uint8_t maxFps;
+    uint8_t flags;
+} displayCanvasCapabilities_t;
+
+typedef enum {
+    DISPLAY_CANVAS_PRIORITY_CRITICAL = 0,
+    DISPLAY_CANVAS_PRIORITY_HIGH = 1,
+    DISPLAY_CANVAS_PRIORITY_NORMAL = 2,
+    DISPLAY_CANVAS_PRIORITY_LOW = 3,
+} displayCanvasPriority_e;
+
 struct displayCanvasVTable_s;
 
 typedef struct displayCanvas_s {
@@ -100,6 +128,14 @@ typedef struct displayCanvasVTable_s {
 
     void (*contextPush)(displayCanvas_t *displayCanvas);
     void (*contextPop)(displayCanvas_t *displayCanvas);
+
+    // Extended capability & graphics hooks (optional, NULL-safe)
+    bool (*getCapabilities)(const displayCanvas_t *displayCanvas, displayCanvasCapabilities_t *caps);
+    void (*setGrayLevel)(displayCanvas_t *displayCanvas, uint8_t luma);
+    void (*setAlpha)(displayCanvas_t *displayCanvas, uint8_t alpha);
+    void (*strokeArc)(displayCanvas_t *displayCanvas, int cx, int cy, int rx, int ry, int startDeg, int endDeg);
+    void (*beginFrame)(displayCanvas_t *displayCanvas);
+    void (*commitFrame)(displayCanvas_t *displayCanvas);
 } displayCanvasVTable_t;
 
 void displayCanvasSetStrokeColor(displayCanvas_t *displayCanvas, displayCanvasColor_e color);
@@ -140,3 +176,10 @@ void displayCanvasCtmRotate(displayCanvas_t *displayCanvas, float r);
 
 void displayCanvasContextPush(displayCanvas_t *displayCanvas);
 void displayCanvasContextPop(displayCanvas_t *displayCanvas);
+
+bool displayCanvasGetCapabilities(const displayCanvas_t *displayCanvas, displayCanvasCapabilities_t *caps);
+void displayCanvasSetGrayLevel(displayCanvas_t *displayCanvas, uint8_t luma);
+void displayCanvasSetAlpha(displayCanvas_t *displayCanvas, uint8_t alpha);
+void displayCanvasStrokeArc(displayCanvas_t *displayCanvas, int cx, int cy, int rx, int ry, int startDeg, int endDeg);
+void displayCanvasBeginFrame(displayCanvas_t *displayCanvas);
+void displayCanvasCommitFrame(displayCanvas_t *displayCanvas);

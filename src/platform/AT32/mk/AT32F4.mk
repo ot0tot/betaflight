@@ -90,6 +90,7 @@ MCU_COMMON_SRC += \
             common/stm32/mco.c \
             common/stm32/bus_spi_hw.c \
             common/stm32/camera_control.c \
+            common/stm32/max7456_raster.c \
             AT32/startup/at32f435_437_clock.c \
             AT32/startup/system_at32f435_437.c \
             AT32/adc_at32f43x.c \
@@ -140,6 +141,7 @@ SPEED_OPTIMISED_SRC += \
             common/stm32/system.c
 
 SIZE_OPTIMISED_SRC += \
+            common/stm32/max7456_raster.c \
             drivers/bus_i2c_timing.c \
             drivers/inverter.c \
             drivers/bus_spi_config.c \

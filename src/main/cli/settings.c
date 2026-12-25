@@ -102,6 +102,7 @@
 #include "pg/motor.h"
 #include "pg/msp.h"
 #include "pg/mavlink_gcs.h"
+#include "pg/osd_graphics.h"
 #include "pg/osd_nav_map.h"
 #include "pg/pg.h"
 #include "pg/pg_ids.h"
@@ -1890,6 +1891,23 @@ const clivalue_t valueTable[] = {
     { PARAM_NAME_OSD_NAV_MAP_CENTRE,      VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_NAV_MAP_CENTRE_COUNT - 1 }, PG_OSD_NAV_MAP_CONFIG, offsetof(osdNavMapConfig_t, centre) },
     { PARAM_NAME_OSD_NAV_MAP_MIN_SCALE_M, VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { 20, 5000 },                        PG_OSD_NAV_MAP_CONFIG, offsetof(osdNavMapConfig_t, minScaleM) },
 #endif // USE_OSD_NAV_MAP
+
+#if ENABLE_OSD_GRAPHICS
+    { PARAM_NAME_OSD_GFX_ENABLED,    VAR_UINT8 | MASTER_VALUE | MODE_LOOKUP, .config.lookup = { TABLE_OFF_ON }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, enabled) },
+    { PARAM_NAME_OSD_GFX_CROSSHAIR,  VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_CROSSHAIR_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, crosshair_style) },
+    { PARAM_NAME_OSD_GFX_AHI,        VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_AHI_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, ahi_style) },
+    { PARAM_NAME_OSD_GFX_AHI_UPTILT, VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_CAMERA_UPTILT_MAX_DEG }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, ahi_camera_uptilt) },
+    { PARAM_NAME_OSD_GFX_AHI_FOV,    VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { OSD_GFX_FOV_MIN_DEG, OSD_GFX_FOV_MAX_DEG }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, ahi_fov_deg) },
+    { PARAM_NAME_OSD_GFX_BATTERY,    VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_BATTERY_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, battery_style) },
+    { PARAM_NAME_OSD_GFX_LQ,         VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_LQ_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, lq_style) },
+    { PARAM_NAME_OSD_GFX_THROTTLE,   VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_THROTTLE_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, throttle_style) },
+    { PARAM_NAME_OSD_GFX_HOME_ARROW, VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_HOME_ARROW_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, home_arrow_style) },
+    { PARAM_NAME_OSD_GFX_COMPASS,    VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_COMPASS_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, compass_style) },
+    { PARAM_NAME_OSD_GFX_RADAR,      VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_RADAR_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, radar_style) },
+    { PARAM_NAME_OSD_GFX_STICKS,     VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_STICKS_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, sticks_style) },
+    { PARAM_NAME_OSD_GFX_FRAMING,    VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_FRAMING_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, framing_style) },
+    { PARAM_NAME_OSD_GFX_LAP_DELTA,  VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_GFX_LAP_DELTA_COUNT - 1 }, PG_OSD_GRAPHICS_CONFIG, offsetof(osdGraphicsConfig_t, lap_delta_style) },
+#endif // ENABLE_OSD_GRAPHICS
 
 #ifdef USE_PITOT
     { "osd_airspeed",            VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_AIRSPEED]) },

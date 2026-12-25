@@ -42,6 +42,20 @@ bool dmaAllocate(dmaIdentifier_e identifier, resourceOwner_e owner, uint8_t reso
     return true;
 }
 
+#if ENABLE_MAX7456_RASTER
+void dmaRelease(dmaIdentifier_e identifier, resourceOwner_e owner, uint8_t resourceIndex)
+{
+    const int index = DMA_IDENTIFIER_TO_INDEX(identifier);
+    if (index < 0 || index >= dmaGetHandlerCount()) {
+        return;
+    }
+    dmaChannelDescriptor_t *descriptor = &dmaDescriptors[index];
+    if (descriptor->resourceOwner.owner == owner && descriptor->resourceOwner.index == resourceIndex) {
+        descriptor->resourceOwner = resourceOwnerFree;
+    }
+}
+#endif
+
 const resourceOwner_t *dmaGetOwner(dmaIdentifier_e identifier)
 {
     const int index = DMA_IDENTIFIER_TO_INDEX(identifier);

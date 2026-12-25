@@ -283,5 +283,8 @@ timeUs_t schedulerExecuteTask(task_t *selectedTask, timeUs_t currentTimeUs);
 void taskSystemLoad(timeUs_t currentTimeUs);
 uint32_t getCpuPercentageLate(void);
 void schedulerEnableGyro(void);
+#if ENABLE_MAX7456_RASTER
+bool schedulerHasGyroBudget(uint32_t budgetUs);
+#endif
 uint16_t getAverageSystemLoadPercent(void);
 float schedulerGetCycleTimeMultiplier(void);

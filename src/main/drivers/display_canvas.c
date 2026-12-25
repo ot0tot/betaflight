@@ -24,7 +24,12 @@
  * @author Alberto Garcia Hierro <alberto@garciahierro.com>
  */
 
+#include <math.h>
+#include <stdlib.h>
+
 #include "platform.h"
+
+#include "common/maths.h"
 
 #include "drivers/display_canvas.h"
 
@@ -273,5 +278,112 @@ void displayCanvasContextPop(displayCanvas_t *displayCanvas)
 {
     if (displayCanvas->vTable->contextPop) {
         displayCanvas->vTable->contextPop(displayCanvas);
+    }
+}
+
+bool displayCanvasGetCapabilities(const displayCanvas_t *displayCanvas, displayCanvasCapabilities_t *caps)
+{
+    if (!displayCanvas || !caps) {
+        return false;
+    }
+    if (displayCanvas->vTable && displayCanvas->vTable->getCapabilities) {
+        return displayCanvas->vTable->getCapabilities(displayCanvas, caps);
+    }
+
+    caps->width = displayCanvas->width;
+    caps->height = displayCanvas->height;
+    caps->subpixelWidth = displayCanvas->width;
+    caps->grayLevels = 4;
+    caps->alphaLevels = 1;
+    caps->colorCount = 0;
+    caps->maxFps = 30;
+    caps->flags = DISPLAY_CANVAS_CAP_PIXELS | DISPLAY_CANVAS_CAP_GRAY;
+    return (caps->width > 0 && caps->height > 0);
+}
+
+void displayCanvasSetGrayLevel(displayCanvas_t *displayCanvas, uint8_t luma)
+{
+    if (!displayCanvas || !displayCanvas->vTable) {
+        return;
+    }
+    if (displayCanvas->vTable->setGrayLevel) {
+        displayCanvas->vTable->setGrayLevel(displayCanvas, luma);
+        return;
+    }
+    // Quantize 0..255 luma to the 3 opaque base canvas colors
+    displayCanvasColor_e color = DISPLAY_CANVAS_COLOR_GRAY;
+    if (luma < 85) {
+        color = DISPLAY_CANVAS_COLOR_BLACK;
+    } else if (luma > 170) {
+        color = DISPLAY_CANVAS_COLOR_WHITE;
+    }
+    displayCanvasSetStrokeAndFillColor(displayCanvas, color);
+}
+
+void displayCanvasSetAlpha(displayCanvas_t *displayCanvas, uint8_t alpha)
+{
+    if (!displayCanvas || !displayCanvas->vTable) {
+        return;
+    }
+    if (displayCanvas->vTable->setAlpha) {
+        displayCanvas->vTable->setAlpha(displayCanvas, alpha);
+    }
+}
+
+void displayCanvasStrokeArc(displayCanvas_t *displayCanvas, int cx, int cy, int rx, int ry, int startDeg, int endDeg)
+{
+    if (!displayCanvas || !displayCanvas->vTable || rx <= 0 || ry <= 0) {
+        return;
+    }
+    if (displayCanvas->vTable->strokeArc) {
+        displayCanvas->vTable->strokeArc(displayCanvas, cx, cy, rx, ry, startDeg, endDeg);
+        return;
+    }
+    // Software polyline fallback for backends without native arc support.
+    // Convention: 0 deg = 12 o'clock (top), positive clockwise.
+    const int spanDeg = endDeg - startDeg;
+    if (spanDeg == 0) {
+        return;
+    }
+    int steps = abs(spanDeg) / 15;
+    if (steps < 4) {
+        steps = 4;
+    } else if (steps > 20) {
+        steps = 20;
+    }
+    const float startRad = DEGREES_TO_RADIANS((float)startDeg);
+    const float stepRad = DEGREES_TO_RADIANS((float)spanDeg / (float)steps);
+    const float cosStep = cos_approx(stepRad);
+    const float sinStep = sin_approx(stepRad);
+    float s = sin_approx(startRad);
+    float c = cos_approx(startRad);
+    for (int i = 0; i <= steps; i++) {
+        const float fx = s * (float)rx;
+        const float fy = c * (float)ry;
+        const int x = cx + (int)((fx >= 0.0f) ? (fx + 0.5f) : (fx - 0.5f));
+        const int y = cy - (int)((fy >= 0.0f) ? (fy + 0.5f) : (fy - 0.5f));
+        if (i == 0) {
+            displayCanvasMoveToPoint(displayCanvas, x, y);
+        } else {
+            displayCanvasStrokeLineToPoint(displayCanvas, x, y);
+        }
+        const float nextS = s * cosStep + c * sinStep;
+        const float nextC = c * cosStep - s * sinStep;
+        s = nextS;
+        c = nextC;
+    }
+}
+
+void displayCanvasBeginFrame(displayCanvas_t *displayCanvas)
+{
+    if (displayCanvas && displayCanvas->vTable && displayCanvas->vTable->beginFrame) {
+        displayCanvas->vTable->beginFrame(displayCanvas);
+    }
+}
+
+void displayCanvasCommitFrame(displayCanvas_t *displayCanvas)
+{
+    if (displayCanvas && displayCanvas->vTable && displayCanvas->vTable->commitFrame) {
+        displayCanvas->vTable->commitFrame(displayCanvas);
     }
 }

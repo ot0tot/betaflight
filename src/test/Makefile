@@ -1200,6 +1200,26 @@ osd_nav_map_unittest_DEFINES := \
 		USE_OSD= \
 		USE_OSD_NAV_MAP=
 
+osd_graphics_unittest_SRC := \
+		$(USER_DIR)/fc/gps_lap_timer.c \
+		$(USER_DIR)/pg/gps_lap_timer.c \
+		$(USER_DIR)/drivers/display.c \
+		$(USER_DIR)/drivers/display_canvas.c \
+		$(USER_DIR)/drivers/max7456_raster_canvas.c \
+		$(USER_DIR)/osd/osd_graphics.c \
+		$(USER_DIR)/pg/osd_graphics.c \
+		$(USER_DIR)/common/maths.c
+
+osd_graphics_unittest_DEFINES := \
+		USE_ACC= \
+		USE_GPS= \
+		USE_GPS_LAP_TIMER= \
+		USE_OSD= \
+		USE_OSD_PROFILES= \
+		USE_CANVAS= \
+		USE_RX_LINK_QUALITY_INFO= \
+		ENABLE_OSD_GRAPHICS=1
+
 mavlink_mission_unittest_C_FLAGS := -ffast-math
 
 mavlink_mission_unittest_SRC := \
@@ -1552,6 +1572,14 @@ $(MAVLINK_LIB_DIR)/.git:
 
 $(CH32_LIB_DIR)/.git:
 	git -C $(ROOT) submodule update --init --checkout -- lib/modules/CH32H41x
+
+# Hosted peripheral replay uses the Linux GCC sanitizer runtime.
+ifeq ($(shell uname -s),Linux)
+test: test-max7456-raster
+endif
+.PHONY: test-max7456-raster
+test-max7456-raster:
+	$(V1) python3 -B unit/max7456_raster/run.py
 
 .PHONY: test-ch32
 test-ch32: | $(CH32_LIB_DIR)/.git

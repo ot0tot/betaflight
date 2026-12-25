@@ -1164,3 +1164,23 @@ extern struct linker_symbol __fontdata_end;
 #elif !defined(ENABLE_OSD_CANVAS_SIZE_DEBUG)
 #define ENABLE_OSD_CANVAS_SIZE_DEBUG 0
 #endif
+
+// Graphical OSD canvas architecture (opt-in; default 0 excludes all graphics/raster code).
+#if !defined(ENABLE_OSD_GRAPHICS)
+#define ENABLE_OSD_GRAPHICS 0
+#endif
+#if ENABLE_OSD_GRAPHICS
+#if !defined(USE_OSD)
+#error "ENABLE_OSD_GRAPHICS requires USE_OSD"
+#endif
+#ifndef USE_CANVAS
+#define USE_CANVAS
+#endif
+#endif
+
+// AT7456E raster engine for supported STM32/AT32 SPI/TIM/DMA targets.
+#if ENABLE_OSD_GRAPHICS && defined(HAS_MAX7456_RASTER_ROUTE) && defined(USE_MAX7456) && defined(USE_OSD) && defined(USE_TIMER_MGMT) && defined(USE_DMA)
+#define ENABLE_MAX7456_RASTER 1
+#else
+#define ENABLE_MAX7456_RASTER 0
+#endif

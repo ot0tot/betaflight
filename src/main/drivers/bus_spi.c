@@ -382,6 +382,24 @@ bool spiSetBusInstance(extDevice_t *dev, uint32_t device)
     return true;
 }
 
+void spiReleaseBusInstance(extDevice_t *dev)
+{
+    if (!dev || !dev->bus) {
+        return;
+    }
+
+    busDevice_t *bus = dev->bus;
+
+    if (bus->busType == BUS_TYPE_SPI && bus->deviceCount > 0) {
+        bus->deviceCount--;
+        if (bus->deviceCount == 0) {
+            bus->busType = BUS_TYPE_NONE;
+        }
+    }
+
+    dev->bus = NULL;
+}
+
 void spiSetClkDivisor(const extDevice_t *dev, uint16_t divisor)
 {
     ((extDevice_t *)dev)->busType_u.spi.speed = divisor;

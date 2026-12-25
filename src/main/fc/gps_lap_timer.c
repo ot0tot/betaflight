@@ -48,10 +48,14 @@ gpsLapTimerData_t gpsLapTimerData;
 
 void gpsLapTimerInit(void)
 {
+    wasInCircle = false;
     gpsLapTimerData.gateLocation.lat = gpsLapTimerConfig()->gateLat;
     gpsLapTimerData.gateLocation.lon  = gpsLapTimerConfig()->gateLon;
     gpsLapTimerData.numberOfSetReadings = 0;
     gpsLapTimerData.bestLapTime = 0;
+#if ENABLE_OSD_GRAPHICS
+    gpsLapTimerData.bestBeforeLastLap = 0;
+#endif // ENABLE_OSD_GRAPHICS
     gpsLapTimerData.best3Consec = 0;
     for (uint8_t i = 0; i < MAX_N_RECORDED_PREVIOUS_LAPS; i++) {
         gpsLapTimerData.previousLaps[i] = 0;
@@ -122,6 +126,10 @@ void gpsLapTimerNewGpsData(void)
                     uint32_t lapTime = minDistanceTime - gpsLapTimerData.timeOfLastLap;
                     gpsLapTimerData.numberOfLapsRecorded++;
 
+#if ENABLE_OSD_GRAPHICS
+                    // A new record must still compare against the previous best.
+                    gpsLapTimerData.bestBeforeLastLap = gpsLapTimerData.bestLapTime;
+#endif // ENABLE_OSD_GRAPHICS
                     // Update best lap time
                     if (gpsLapTimerData.numberOfLapsRecorded >= 1 && (lapTime < gpsLapTimerData.bestLapTime || gpsLapTimerData.bestLapTime == 0)) {
                         gpsLapTimerData.bestLapTime = lapTime;

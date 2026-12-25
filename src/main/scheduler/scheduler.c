@@ -48,6 +48,9 @@
 #include "flight/failsafe.h"
 
 #include "scheduler.h"
+#if ENABLE_MAX7456_RASTER
+#include "drivers/max7456_raster.h"
+#endif
 
 #include "sensors/gyro_init.h"
 
@@ -729,6 +732,13 @@ FAST_CODE void scheduler(void)
                     } else {
                         task->taskAgePeriods = 0;
                     }
+#if ENABLE_MAX7456_RASTER && defined(USE_OSD)
+                    if ((task - tasks) == TASK_OSD && task->dynamicPriority > 0
+                        && task->dynamicPriority < (1 + TASK_PRIORITY_MEDIUM)
+                        && max7456RasterBoostPriority()) {
+                        task->dynamicPriority = 1 + TASK_PRIORITY_MEDIUM;
+                    }
+#endif
                 } else {
                     // Task is time-driven, dynamicPriority is last execution age (measured in desiredPeriods)
                     // Task age is calculated from last execution
@@ -828,6 +838,14 @@ FAST_CODE void scheduler(void)
 
     scheduleCount++;
 }
+
+#if ENABLE_MAX7456_RASTER
+// An aged event task may be dispatched even when its estimate no longer fits.
+bool schedulerHasGyroBudget(uint32_t budgetUs)
+{
+    return !gyroEnabled || cmpTimeCycles(lastTargetCycles + desiredPeriodCycles, getCycleCounter()) >= (int32_t)clockMicrosToCycles(budgetUs);
+}
+#endif
 
 void schedulerEnableGyro(void)
 {

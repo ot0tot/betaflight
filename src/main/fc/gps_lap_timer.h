@@ -32,6 +32,9 @@ typedef struct gpsLapTimerData_s {
     uint32_t previousLaps[MAX_N_RECORDED_PREVIOUS_LAPS];
     uint32_t currentLapTime;
     uint32_t bestLapTime;
+#if ENABLE_OSD_GRAPHICS
+    uint32_t bestBeforeLastLap;
+#endif // ENABLE_OSD_GRAPHICS
     uint32_t best3Consec;
     uint32_t distToPointCM;
     uint32_t timeOfLastLap;

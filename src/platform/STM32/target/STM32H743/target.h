@@ -104,3 +104,5 @@
 #if !defined(ENABLE_RX_SX127X)
 #define ENABLE_RX_SX127X 1
 #endif
+
+#define HAS_MAX7456_RASTER_ROUTE

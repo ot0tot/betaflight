@@ -72,3 +72,5 @@
 #define USE_EXTI
 
 #define USE_PID_DENOM_CHECK
+
+#define HAS_MAX7456_RASTER_ROUTE

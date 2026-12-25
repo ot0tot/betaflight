@@ -199,7 +199,8 @@ MCU_COMMON_SRC = \
             STM32/timer_stm32h5xx.c \
             STM32/memprot_stm32h5xx.c \
             STM32/sdio_h5xx.c \
-            STM32/startup/system_stm32h5xx.c
+            STM32/startup/system_stm32h5xx.c \
+            common/stm32/max7456_raster.c
 
 MSC_SRC =
 #MSC_SRC = \

@@ -30,6 +30,7 @@ PG_SRC = \
             pg/motor.c \
             pg/msp.c \
             pg/mavlink_gcs.c \
+            pg/osd_graphics.c \
             pg/osd_nav_map.c \
             pg/pg.c \
             pg/pilot.c \
@@ -107,6 +108,7 @@ COMMON_SRC = \
             drivers/camera_control.c \
             drivers/display.c \
             drivers/display_canvas.c \
+            drivers/max7456_raster_canvas.c \
             drivers/dma.c \
             drivers/io.c \
             drivers/io_preinit.c \
@@ -286,6 +288,7 @@ COMMON_SRC = \
             osd/osd.c \
             osd/osd_custom_text.c \
             osd/osd_elements.c \
+            osd/osd_graphics.c \
             osd/osd_nav_map.c \
             osd/osd_warnings.c \
             sensors/barometer.c \
@@ -529,6 +532,7 @@ SIZE_OPTIMISED_SRC += \
             cli/settings.c \
             cli/settings_value.c \
             drivers/light_ws2811strip.c \
+            drivers/display_canvas.c \
             drivers/usb_descriptor.c \
             drivers/vtx_common.c \
             fc/init.c \
@@ -573,9 +577,11 @@ SIZE_OPTIMISED_SRC += \
             io/vtx_tramp.c \
             io/vtx_control.c \
             io/spektrum_vtx_control.c \
+            pg/osd_graphics.c \
             osd/osd.c \
             osd/osd_custom_text.c \
             osd/osd_elements.c \
+            osd/osd_graphics.c \
             osd/osd_nav_map.c \
             osd/osd_warnings.c \
             rx/rx_bind.c \

@@ -266,6 +266,7 @@ bool spiIsBusy(const extDevice_t *) { return false; }
 void spiSetClkDivisor(const extDevice_t *, uint16_t) {}
 uint16_t spiCalculateDivider(uint32_t) { return 0; }
 bool spiSetBusInstance(extDevice_t *, uint32_t) { return false; }
+void spiReleaseBusInstance(extDevice_t *) {}
 void spiReadRegBuf(const extDevice_t *, uint8_t, uint8_t *, uint8_t) {}
 IO_t IOGetByTag(ioTag_t) { return IO_NONE; }
 bool IOIsFreeOrPreinit(IO_t) { return true; }

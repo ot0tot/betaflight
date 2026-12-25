@@ -214,6 +214,7 @@ bool quadSpiReceiveWithAddress1LINE(const extDevice_t *, uint8_t, uint8_t, uint3
 bool quadSpiTransmitWithAddress1LINE(const extDevice_t *, uint8_t, uint8_t, uint32_t, uint8_t, const uint8_t *, int) { return false; }
 
 bool spiSetBusInstance(extDevice_t *, uint32_t) { return false; }
+void spiReleaseBusInstance(extDevice_t *) {}
 void spiReadRegBuf(const extDevice_t *, uint8_t, uint8_t *, uint8_t) {}
 void spiSetClkDivisor(const extDevice_t *, uint16_t) {}
 uint16_t spiCalculateDivider(uint32_t) { return 0; }

@@ -120,6 +120,7 @@
 #define USE_SPI
 #define SPI_FULL_RECONFIGURABILITY
 #define USE_SPI_DMA_ENABLE_LATE
+#define HAS_MAX7456_RASTER_ROUTE
 
 // USE_USB_DETECT is per-board (CONFIG-side) — pairs with USE_VCP and the
 // USB_DETECT_PIN choice; opt in from per-config config.h.

@@ -174,6 +174,9 @@
 #include "osd/osd_custom_text.h"
 #endif
 #include "osd/osd_elements.h"
+#if ENABLE_OSD_GRAPHICS
+#include "osd/osd_graphics.h"
+#endif // ENABLE_OSD_GRAPHICS
 #ifdef USE_OSD_NAV_MAP
 #include "osd/osd_nav_map.h"
 #endif
@@ -1134,7 +1137,7 @@ static void osdElementEscTemperature(osdElementParms_t *element)
 {
 #if defined(USE_ESC_SENSOR)
     if (featureIsEnabled(FEATURE_ESC_SENSOR)) {
-        tfp_sprintf(element->buff, "E%c%3d%c", SYM_TEMPERATURE, osdConvertTemperatureToSelectedUnit(osdEscDataCombined->temperature), osdGetTemperatureSymbolForSelectedUnit());
+        tfp_sprintf(element->buff, "E%c%3d%c", SYM_TEMPERATURE, osdConvertTemperatureToSelectedUnit(osdEscDataCombined ? osdEscDataCombined->temperature : 0), osdGetTemperatureSymbolForSelectedUnit());
     } else
 #endif
 #if defined(USE_DSHOT_TELEMETRY)
@@ -2503,6 +2506,12 @@ static bool osdDrawSingleElement(displayPort_t *osdDisplayPort, uint8_t item)
         return true;
     }
 
+#if ENABLE_OSD_GRAPHICS
+    if (osdGraphicsTryDrawElement(osdDisplayPort, (osd_items_e)item, elemPosX, elemPosY)) {
+        return true;
+    }
+#endif // ENABLE_OSD_GRAPHICS
+
     if (!osdDisplayPort->useDeviceBlink && BLINK(item)) {
         return true;
     }
@@ -2557,6 +2566,10 @@ static bool osdDrawSingleElementBackground(displayPort_t *osdDisplayPort, uint8_
     if (displayExtended(osdDisplayPort, elemPosX, elemPosY, item, true /* is background */)) {
         // Element has been handled by a specialised handler (e.g. sidebars by FBOSD framebuffer driver).
         activeElement.rendered = true;
+#if ENABLE_OSD_GRAPHICS
+    } else if (osdGraphicsIsItemHandled(osdDisplayPort, (osd_items_e)item)) {
+        activeElement.rendered = true;
+#endif
     } else {
         osdElementBackgroundFunction[item](&activeElement);
         if (activeElement.drawElement) {
@@ -2884,7 +2897,7 @@ void osdUpdateAlarms(void)
 #if defined(USE_ESC_SENSOR)
     if (featureIsEnabled(FEATURE_ESC_SENSOR)) {
         // This works because the combined ESC data contains the maximum temperature seen amongst all ESCs
-        blink = osdConfig()->esc_temp_alarm != ESC_TEMP_ALARM_OFF && osdEscDataCombined->temperature >= osdConfig()->esc_temp_alarm;
+        blink = osdConfig()->esc_temp_alarm != ESC_TEMP_ALARM_OFF && osdEscDataCombined && osdEscDataCombined->temperature >= osdConfig()->esc_temp_alarm;
     } else
 #endif
 #if defined(USE_DSHOT_TELEMETRY)

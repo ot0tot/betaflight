@@ -190,6 +190,7 @@ MCU_COMMON_SRC = \
             STM32/debug.c \
             STM32/dma_reqmap_mcu.c \
             STM32/dma_stm32f4xx.c \
+            common/stm32/max7456_raster.c \
             STM32/dshot_bitbang.c \
             STM32/dshot_bitbang_stdperiph.c \
             STM32/exti.c \
@@ -215,6 +216,7 @@ SPEED_OPTIMISED_SRC += \
             STM32/exti.c
 
 SIZE_OPTIMISED_SRC += \
+            common/stm32/max7456_raster.c \
             STM32/serial_usb_vcp.c \
             drivers/inverter.c \
             drivers/serial_escserial.c

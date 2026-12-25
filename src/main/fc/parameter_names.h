@@ -271,6 +271,22 @@
 #define PARAM_NAME_OSD_NAV_MAP_CENTRE "osd_nav_map_centre"
 #define PARAM_NAME_OSD_NAV_MAP_MIN_SCALE_M "osd_nav_map_min_scale_m"
 
+// Graphical OSD canvas
+#define PARAM_NAME_OSD_GFX_ENABLED "osd_gfx_enabled"
+#define PARAM_NAME_OSD_GFX_CROSSHAIR "osd_gfx_crosshair"
+#define PARAM_NAME_OSD_GFX_AHI "osd_gfx_ahi"
+#define PARAM_NAME_OSD_GFX_AHI_UPTILT "osd_gfx_ahi_uptilt"
+#define PARAM_NAME_OSD_GFX_AHI_FOV "osd_gfx_ahi_fov"
+#define PARAM_NAME_OSD_GFX_BATTERY "osd_gfx_battery"
+#define PARAM_NAME_OSD_GFX_LQ "osd_gfx_lq"
+#define PARAM_NAME_OSD_GFX_THROTTLE "osd_gfx_throttle"
+#define PARAM_NAME_OSD_GFX_HOME_ARROW "osd_gfx_home_arrow"
+#define PARAM_NAME_OSD_GFX_COMPASS "osd_gfx_compass"
+#define PARAM_NAME_OSD_GFX_RADAR "osd_gfx_radar"
+#define PARAM_NAME_OSD_GFX_STICKS "osd_gfx_sticks"
+#define PARAM_NAME_OSD_GFX_FRAMING "osd_gfx_framing"
+#define PARAM_NAME_OSD_GFX_LAP_DELTA "osd_gfx_lap_delta"
+
 // Phase 3: L1 Nonlinear Guidance
 #define PARAM_NAME_AP_L1_ENABLE "ap_l1_enable"
 #define PARAM_NAME_AP_L1_PERIOD "ap_l1_period"
